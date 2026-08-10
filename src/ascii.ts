@@ -103,3 +103,45 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 export function textByteSize(text: string): number {
   return new Blob([text]).size
 }
+
+/** Minimal, real SVG export: one <text> element carrying the ASCII field. */
+export function asciiToSvg(ascii: string): string {
+  const lines = ascii.split('\n')
+  const cols = Math.max(...lines.map((l) => l.length), 1)
+  const rows = lines.length
+  const cw = 7
+  const ch = 12
+  const width = cols * cw
+  const height = rows * ch
+  const tspans = lines
+    .map((line, i) => `<tspan x="0" y="${(i + 1) * ch}">${escapeXml(line)}</tspan>`)
+    .join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+  <rect width="100%" height="100%" fill="#EDEAE0"/>
+  <text font-family="monospace" font-size="${ch - 2}" fill="#1C1B19" xml:space="preserve">${tspans}</text>
+</svg>`
+}
+
+/** Escape XML special characters in a string. */
+export function escapeXml(s: string): string {
+  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]!))
+}
+
+/** Render an ASCII field to a PNG data URL so it can be exported as an image. */
+export function asciiToPng(ascii: string): string {
+  const lines = ascii.split('\n')
+  const cols = Math.max(...lines.map((l) => l.length), 1)
+  const rows = lines.length
+  const cw = 10
+  const ch = 14
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, cols * cw)
+  canvas.height = Math.max(1, rows * ch)
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#EDEAE0'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.font = `${ch - 4}px monospace`
+  ctx.fillStyle = '#1C1B19'
+  lines.forEach((line, i) => ctx.fillText(line, 2, (i + 1) * ch - 4))
+  return canvas.toDataURL('image/png')
+}
